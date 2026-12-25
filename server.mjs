@@ -49,7 +49,10 @@ if (!onLoopback) {
   console.log(
     `NETWORK EXPOSURE      ->  listening on ${cfg.bindHost}:${cfg.mcpPort}, answering to: ${cfg.publicHosts.join(', ')}\n` +
       '                          This listener speaks plain HTTP: the bearer token and every answer travel\n' +
-      '                          in the clear unless a TLS-terminating proxy sits in front of it.'
+      '                          in the clear unless a TLS-terminating proxy sits in front of it.\n' +
+      `                          Every caller reads with the authorisations of ONE SAP user, ${cfg.user}: SAP\n` +
+      '                          cannot tell them apart. The local installation is the recommended one\n' +
+      '                          (docs/deployment.md).'
   );
 }
 if (onLoopback) {
