@@ -1548,8 +1548,8 @@ budget renamed:
   past the gate **waits** its turn; nothing is refused and no answer is shortened. The logon, the
   logon again and the token fetch are not behind it, so a request holding a slot can never wait
   for a logon that waits for a slot.
-- **A rate of tool calls per caller and minute** (`limits.callsPerMinute`, 0 = none by default,
-  because a single user needs none). A call past it is answered at once, as a tool result with
+- **A rate of tool calls per caller and minute** (`limits.callsPerMinute`, 120 by default
+  since 2026-12-25, 0 = none). A call past it is answered at once, as a tool result with
   `isError: true`, the reason and the seconds to wait, before anything is asked of the system.
   It is refused and not queued on purpose: a queue would hide from the caller that it is being
   held back. A refused call is not counted, so waiting the time said is enough.
@@ -1830,6 +1830,29 @@ verification, not a running total.
 
 Sources: [NVD CVE-2026-82417](https://nvd.nist.gov/vuln/detail/CVE-2026-82417) ·
 [NVD CVE-2026-82562](https://nvd.nist.gov/vuln/detail/CVE-2026-82562).
+
+## Hardening after the security review -- 2026-12-25
+
+A review of v0.8.0 (offline, against a simulated SAP system) led to the changes below.
+
+### The HTTP client sends only what this server sends
+
+`lib/adt-http.mjs` used to send any verb to any path it was handed; the promise to be read-only
+rested on the modules above it. No tool could reach that, and a mistake in a later module would
+have had nothing behind it. `requestRefusal` is now asked before every request: a `GET` under
+`/sap/bc/adt/`, `/sap/opu/odata/` or `/sap/opu/odata4/` with no body, or a `POST` to one of the
+eleven paths in `POST_PATHS`. Everything else is `REQUEST_REFUSED` before a socket. Adding a POST
+therefore needs one more deliberate edit. The logon, the token fetch and the logoff are fixed
+requests of the client itself and do not pass through it. Pinned by `tests/adt-http.test.mjs`.
+
+### A rate by default, and a hard cap for who wants one
+
+An agent that loops, or that follows text it should not have, reads as fast as it is answered. So
+`limits.callsPerMinute` is 120 unless the installation says otherwise, also for one developer: far
+above what a person's session asks, and it bounds a runaway one. `limits.readsPerRun` is the hard
+cap `budget.reads` never was: past it nothing is sent until the server is restarted
+(`READ_LIMIT`). It is off by default, because a package scan reads hundreds of objects and only
+the installation knows how many are too many.
 
 ## Scope limits that are also safety limits
 

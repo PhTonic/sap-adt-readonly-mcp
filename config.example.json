@@ -17,7 +17,8 @@
   },
   "limits": {
     "adtConcurrency": 8,
-    "callsPerMinute": 0
+    "callsPerMinute": 120,
+    "readsPerRun": 0
   },
   "budget": {
     "reads": 200

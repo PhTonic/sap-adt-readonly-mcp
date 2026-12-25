@@ -11,7 +11,7 @@ import { createGate, createCallRate } from '../lib/limits.mjs';
 import { createAdtHttp, LOGON_PATH, DEFAULT_CONCURRENCY } from '../lib/adt-http.mjs';
 import { createRequestHandler } from '../lib/mcp-server.mjs';
 import { buildTools } from '../tools/index.mjs';
-import { validateSetting } from '../lib/environment.mjs';
+import { SETTINGS, validateSetting } from '../lib/environment.mjs';
 
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 
@@ -78,6 +78,9 @@ test('the settings: a number of requests at once, and calls per minute with 0 fo
   assert.equal(validateSetting('limits.callsPerMinute', '0'), 0);
   assert.equal(validateSetting('limits.callsPerMinute', '120'), 120);
   assert.ok(DEFAULT_CONCURRENCY >= 1);
+  assert.ok(SETTINGS['limits.callsPerMinute'].default > 0, 'an installation that sets nothing is limited too');
+  assert.equal(validateSetting('limits.readsPerRun', '500'), 500);
+  assert.equal(SETTINGS['limits.readsPerRun'].default, 0);
 });
 
 test('the HTTP client holds the requests past limits.adtConcurrency until one returns', async () => {

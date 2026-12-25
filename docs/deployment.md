@@ -61,7 +61,8 @@ All through `npm run config` (or one `import` of a file in the shape of `config.
 | `bindHost` | `0.0.0.0` in a container; the address of one interface on a machine |
 | `publicHosts` | the name clients use, as it arrives in `Host` (required before `bindHost` leaves loopback) |
 | `paths.logs` | a folder in the state directory: the default is inside the installation folder, which a service cannot write |
-| `limits.callsPerMinute` | a number per caller, such as 120; the default 0 is for a single user |
+| `limits.callsPerMinute` | 120 per caller by default; lower it for a large team |
+| `limits.readsPerRun` | a hard cap on the requests of one run, all callers together; 0 (none) by default. Past it every read is refused until a restart |
 | `limits.adtConcurrency` | 8 by default; lower it if the system has few dialog work processes to spare |
 | `tools.disabled` | the tools you withhold, if any |
 
