@@ -4,7 +4,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { createAdtHttp, httpError, safeHeaders, withClient, LOGON_PATH, LOGOFF_PATH } from '../lib/adt-http.mjs';
+import { createAdtHttp, httpError, requestRefusal, safeHeaders, withClient, LOGON_PATH, LOGOFF_PATH, POST_PATHS } from '../lib/adt-http.mjs';
+import { namedGet, transportFor } from '../lib/adt-get.mjs';
+import { DATA_PREVIEW_PATH } from '../lib/data-preview.mjs';
+import { NAVIGATION_PATH } from '../lib/navigation.mjs';
+import { NETWORK_URL } from '../lib/object-relations.mjs';
+import { CHECK_RUN_URL } from '../lib/syntax-check.mjs';
+import { VIRTUAL_FOLDERS_URL } from '../lib/virtual-folders.mjs';
+import { nodePathRequest, nodeStructureRequest, usageReferencesRequest, usageSnippetsRequest } from '../lib/repository-posts.mjs';
 
 const CFG = { host: 'vhdemohost.example', port: 44300, client: '001', language: 'EN', allowUnauthorizedTls: false };
 const SESSION = 'SAP_SESSIONID_DEV_001=s3ss10nv4lue; path=/; secure; HttpOnly';
@@ -250,4 +257,57 @@ test('the helpers: sap-client once, secret headers dropped, a plain-text refusal
   assert.equal(e.localizedMessage, 'CSRF token validation failed');
   assert.equal(httpError(500, '<html/>', { 'content-type': 'text/html' }, '/x').message, 'HTTP 500');
   assert.throws(() => createAdtHttp(CFG, { user: 'DEVUSER1' }), /needs a host, a user and a password/);
+});
+
+// --- the last line: only what this server sends is sent ----------------------
+
+test('a verb that writes, or a path no module owns, is refused before the wire', async () => {
+  const { request, calls } = fakeRequest((c) => (isLogon(c) ? LOGON_OK : { status: 200, body: 'ok' }));
+  const http = createAdtHttp(CFG, { user: 'DEVUSER1', password: 'secret!', request });
+  await http.login();
+  const before = calls.length;
+  const source = '/sap/bc/adt/oo/classes/zcl_demo/source/main';
+  for (const [url, opts] of [
+    [source, { method: 'PUT', body: 'x' }],
+    [source, { method: 'DELETE' }],
+    [source, { method: 'patch' }],
+    [source, { method: 'POST', body: 'x' }],
+    ['/sap/bc/adt/activation', { method: 'POST' }],
+    [source, { method: 'GET', body: 'x' }],
+    ['/sap/bc/adt/../gui/sap/its/webgui', {}],
+    ['/sap/bc/gui/sap/its/webgui', {}],
+    ['//evil.example/sap/bc/adt/x', {}],
+    ['https://evil.example/sap/bc/adt/x', {}],
+    ['/sap/bc/adt/x\r\nX-Evil: 1', {}],
+  ]) {
+    await assert.rejects(() => http.httpClient.request(url, opts), (e) => e.code === 'REQUEST_REFUSED', `${opts.method ?? 'GET'} ${url}`);
+  }
+  assert.equal(calls.length, before, 'nothing reached the wire');
+  assert.equal((await http.httpClient.request(source)).body, 'ok', 'a read still goes');
+});
+
+test('the POST list is exactly what the modules send', () => {
+  const uri = '/sap/bc/adt/oo/classes/zcl_demo';
+  const sent = [
+    DATA_PREVIEW_PATH, NAVIGATION_PATH, NETWORK_URL, CHECK_RUN_URL, VIRTUAL_FOLDERS_URL,
+    nodePathRequest(uri).url, nodeStructureRequest('DEVC/K', 'ZDEMO').url, usageReferencesRequest(uri).url,
+    usageSnippetsRequest([{ objectIdentifier: 'x' }]).url,
+    // The two of lib/atc.mjs are built inside atcPost.
+    '/sap/bc/adt/atc/worklists?checkVariant=DEFAULT', '/sap/bc/adt/atc/runs?worklistId=0',
+  ];
+  for (const url of sent) assert.equal(requestRefusal(url, { method: 'POST' }), null, url);
+  assert.deepEqual([...POST_PATHS].sort(), [...new Set(sent.map((u) => u.split('?')[0]))].sort());
+});
+
+test('limits.readsPerRun: past the cap nothing is sent, and the code says whose limit it is', async () => {
+  const { request, calls } = fakeRequest((c) => (isLogon(c) ? LOGON_OK : { status: 200, body: 'ok' }));
+  const http = createAdtHttp({ ...CFG, limits: { readsPerRun: 2 } }, { user: 'DEVUSER1', password: 'secret!', request });
+  await http.login();
+  const url = '/sap/bc/adt/programs/programs/zdemo/source/main';
+  await http.httpClient.request(url);
+  await http.httpClient.request(url);
+  await assert.rejects(() => http.httpClient.request(url), (e) => e.code === 'READ_LIMIT' && /limits\.readsPerRun/.test(e.message));
+  assert.equal(calls.length, 3, 'the logon and two reads');
+  // The named-route seam keeps the code: an agent must not read it as an answer of the system.
+  await assert.rejects(() => namedGet(transportFor(http), 'feedCatalog', {}), (e) => e.code === 'READ_LIMIT');
 });
