@@ -1899,6 +1899,21 @@ It also found that a worklist reply of another shape was written to the audit tr
 an id; that is refused now. Lines written by an earlier version stay as they are: remove them with
 `npm run logs:prune`.
 
+### A source written to hold the parser
+
+The CDS parsers are synchronous, so while one works the server answers nobody. A source of 400 KB
+made of value-help annotations with unclosed brackets kept `edgesFromText` busy for 23 seconds;
+whoever may write a CDS view in the system could write it. Two changes:
+
+- **The searches are linear.** A run of annotations is walked once, the line and the parameter list
+  are looked up instead of searched again, and a cardinality in `[...]` is bounded.
+- **`lib/source-limits.mjs`** refuses a source past 300,000 characters or with more than 40 brackets
+  open at once. That is not parsed and is said: `PARSE_FAILED` on the list it belongs to, a
+  `CDS_PARSE_EMPTY` gap in a scan, an unverified candidate in `adt_value_help`. Never "no annotation".
+
+One tolerance went: an annotation with no value of its own used to borrow the next `[...]` of the
+source, and now has none. Pinned by `tests/source-limits.test.mjs`.
+
 ## Scope limits that are also safety limits
 
 - The tools read the **object catalogue** — repository objects and DDIC metadata — not

@@ -548,6 +548,7 @@ tag, `v0.1.0`, on the last commit that belongs to that version.
 | `lib/mcp-server.mjs` | the MCP plumbing: server info and instructions, tool handlers, the `Host`/`Origin` and token gate |
 | `lib/tool-meta.mjs` | titles, behaviour annotations, the input-schema check, `structuredContent`, progress |
 | `lib/tool-error.mjs` | a failed call as a structured answer: its code (a closed set for the server's own refusals) and the call to make instead |
+| `lib/source-limits.mjs` | the size and nesting of CDS source the parsers take on |
 | `lib/sensitive.mjs` | the reads withheld until `sensitive.allow` names them |
 | `lib/private-files.mjs` | the state files and the journal, created for their owner only |
 | `lib/object-shape.mjs`, `lib/timestamps.mjs` | the ADT's documents in plain fields: identity, unprefixed properties, outline positions as numbers, the object a URI names, times in ISO 8601 with their measured zone |
