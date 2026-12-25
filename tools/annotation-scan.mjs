@@ -175,7 +175,7 @@ function journalGaps(built, journal) {
     journal.gap({
       code: 'CDS_PARSE_EMPTY',
       subject: u.entity ?? u.file,
-      detail: `${u.file} declares ${u.declares} element(s) and parsed to zero`,
+      detail: u.declares === null ? `${u.file} was not parsed: past a limit of lib/source-limits.mjs` : `${u.file} declares ${u.declares} element(s) and parsed to zero`,
       impact:
         'every annotation of every element in this source is missing from the index, and ' +
         'adt_value_help reads the same parser: it answers "no semantic signal" for it',

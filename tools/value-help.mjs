@@ -50,6 +50,7 @@ import { classifyVhSignals, tierLabel } from '../lib/vh-signals.mjs';
 import { parseAnnotations } from '../lib/annotations.mjs';
 import { fromDdla, noDefs } from '../lib/annotation-defs.mjs';
 import { edgesFromText } from '../lib/precedent.mjs';
+import { sourceLimit } from '../lib/source-limits.mjs';
 import { sourceUriOf } from '../lib/package-sources.mjs';
 import { checkExposure } from '../lib/srvd-check.mjs';
 import { finish } from '../lib/completeness.mjs';
@@ -194,6 +195,8 @@ async function livePrecedent(ctx, entity) {
   for (const consumer of precedentCandidates(summary, 1)) {
     const src = await entitySource(ctx.api, consumer.name, ctx.spent);
     if (!src.source) continue;
+    const limit = sourceLimit(src.source);
+    if (limit) return { failed: true, reason: `the consumer ${consumer.name} was not parsed: ${limit}` };
     const edge = edgesFromText(src.source, consumer.name).find(
       (e) => e.entity?.toUpperCase() === entity.toUpperCase() && e.additionalBinding?.length
     );
@@ -487,7 +490,7 @@ async function analyseField(ctx, field) {
     if (parsed.unread || !parsed.entity) {
       c.tier = 'unverified';
       c.unverifiedBy = 'parse';
-      c.reasons = ['its source was read and could not be parsed: no signal was looked at'];
+      c.reasons = [parsed.limit ?? 'its source was read and could not be parsed: no signal was looked at'];
       continue;
     }
     const verdict = classifyVhSignals(parsed.entity, {
@@ -600,6 +603,7 @@ function applySemanticAnnotations(entity, fields, { source, reason }) {
       'signals their DDIC type gives; this is not evidence that they carry none.';
   }
   const parsed = parseAnnotations(source);
+  if (parsed.limit) return `semantic annotations NOT read for ${entity}: ${parsed.limit}. This is not evidence that the fields carry none.`;
   const semantics = semanticsFromAnnotations(parsed.elements);
   if (!semantics.size) {
     return `${entity} states no semantic annotation on any field in its own source. In a ` +
@@ -674,6 +678,11 @@ export async function analyseValueHelp(api, sources, params = {}) {
     if (!own.source) {
       notes.push(`the source of ${params.entity} was NOT read (${own.reason}): fields already bound cannot be recognised`);
       incomplete.push({ list: 'ownSource', code: 'NOT_READ', reason: String(own.reason).slice(0, 200) });
+    }
+    const limit = own?.source ? sourceLimit(own.source) : null;
+    if (limit) {
+      notes.push(`the source of ${params.entity} was NOT parsed (${limit}): fields already bound cannot be recognised`);
+      incomplete.push({ list: 'ownSource', code: 'PARSE_FAILED', reason: limit });
     }
     if (params.readAnnotations) notes.push(applySemanticAnnotations(params.entity, fields, own));
   } else if (params.dataElement || params.field) {
