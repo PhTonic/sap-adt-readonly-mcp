@@ -242,7 +242,7 @@ in the file (or in `table add`) is skipped with a warning, since it needs no reg
 | Group | Keys (default) | Used by |
 |---|---|---|
 | connection | `host`, `port` (44300), `client` (none — always your choice), `user`, `passwordFile` (none — the password is typed; set it only for a server without a terminal), `systemRole` (none — DEV, QAS, PRD, ... stated in every answer), `language` (EN), `system` (none — required: the host must answer as this system id, asked without credentials before the password prompt), `allowUnauthorizedTls` (false; prefer `NODE_EXTRA_CA_CERTS` for an internal CA) | the session |
-| server | `mcpPort` (2237), `bindHost` (127.0.0.1), `publicHosts` (none; required before `bindHost` leaves loopback), `tools.disabled` (none; tools this installation neither announces nor serves), `limits.adtConcurrency` (8 requests in flight to SAP at once; more wait), `limits.callsPerMinute` (120; tool calls per caller, refused past it, 0 = none), `limits.readsPerRun` (0 = none; requests of one run, refused past it until a restart), `budget.reads` (200, a notice, not a cap), `shutdownMs` (5000) | `server.mjs`, the audit |
+| server | `mcpPort` (2237), `bindHost` (127.0.0.1), `publicHosts` (none; required before `bindHost` leaves loopback), `tools.disabled` (none; tools this installation neither announces nor serves), `sensitive.allow` (none; reads withheld because their answers may hold secrets: `dumpReport`, `tvarvc`), `limits.adtConcurrency` (8 requests in flight to SAP at once; more wait), `limits.callsPerMinute` (120; tool calls per caller, refused past it, 0 = none), `limits.readsPerRun` (0 = none; requests of one run, refused past it until a restart), `budget.reads` (200, a notice, not a cap), `shutdownMs` (5000) | `server.mjs`, the audit |
 | catalogue | `catalog.release` (none — `Latest`, `PCELatest`, `PCE2025_2`, `PCE2023_0`, …) | `adt_clean_core_scan`, `adt_value_help`, `sync:catalog` |
 | fences | customizing tables (`table add`), ATC variants (`atc add`, `atc.defaultVariant`) | `adt_customizing`, `adt_atc_run` |
 | journal | `paths.logs` (`logs/` in this repository, git-ignored) | the journal, `report`, `logs:prune` |
@@ -548,6 +548,7 @@ tag, `v0.1.0`, on the last commit that belongs to that version.
 | `lib/mcp-server.mjs` | the MCP plumbing: server info and instructions, tool handlers, the `Host`/`Origin` and token gate |
 | `lib/tool-meta.mjs` | titles, behaviour annotations, the input-schema check, `structuredContent`, progress |
 | `lib/tool-error.mjs` | a failed call as a structured answer: its code (a closed set for the server's own refusals) and the call to make instead |
+| `lib/sensitive.mjs` | the reads withheld until `sensitive.allow` names them |
 | `lib/private-files.mjs` | the state files and the journal, created for their owner only |
 | `lib/object-shape.mjs`, `lib/timestamps.mjs` | the ADT's documents in plain fields: identity, unprefixed properties, outline positions as numbers, the object a URI names, times in ISO 8601 with their measured zone |
 | `lib/service-binding.mjs` | a service binding and the detail of each version: parsers, and the read `adt_object_info` runs |

@@ -82,3 +82,36 @@ in `objectClassifications_SAP.json` as `classicAPI`, so loading one file would a
 to the catalogue" for entities that exist and are classified. They are still never recommended —
 Level B is not a Level A answer — but they are shown as rejected candidates with their state and,
 when the catalogue names one, with their released successor.
+
+## What an answer may carry
+
+Every answer goes to the language model behind the MCP client, and to whoever operates it. Nothing
+is masked: a pattern that finds some secrets reads as a promise that it finds them all. What the
+SAP user may not read, the system refuses; use a user with display authorisations only.
+
+| Tool | May carry | Withheld by default |
+|---|---|---|
+| `adt_read_source` | passwords, keys, hosts and names written in code or comments | — |
+| `adt_customizing` | whatever a listed table holds; `TVARVC` keeps free values of custom code | `TVARVC` (`sensitive.allow`: `tvarvc`) |
+| `adt_runtime_errors` | user ids and names, error texts with values, source extracts; with `full: true` the variables of the dump | the full report (`sensitive.allow`: `dumpReport`) |
+| `adt_transport`, `adt_object_info`, `adt_where_used` | user ids of owners and authors | — |
+| `adt_transport` | the key values of transported table rows | — |
+| any failed call | the error text of the SAP system | — |
+
+Allow a withheld read with `npm run config -- set sensitive.allow dumpReport` (a list:
+`"dumpReport;tvarvc"`) and restart. Withhold a whole tool with `tools.disabled`.
+
+### Tables read when `adt_customizing` is off
+
+`tools.disabled` takes away the tool, not the data preview behind it. These reads stay, each with
+fixed tables and columns or a closed filter, and none of them reads `TVARVC`:
+
+| Who | Tables |
+|---|---|
+| the server, once at start | `T000` (client category) |
+| `adt_search` (application log objects, check variants) | `BALOBJ`, `BALOBJT`, `TADIR`, `SCICHKV_HD`, `SCICHKV_TX` |
+| `adt_read_source` with `enhancements` | `TADIR`, `SFW_PACKAGE`, `SFW_SWITCH_STATE` |
+| `adt_launchpad` (semantic objects) | `/UI2/SEMOBJ`, `/UI2/SEMOBJC`, `/UI2/SEMOBJCT` |
+| `adt_transport_routes` | `TCEVERS`, `TCETRAL`, `TCETRALT`, `TCESYST`, `TCESYSTT`, `TCERELE`, `TCEDELI`, `TMSCDOM`, `TMSCSYS` |
+
+With `adt_runtime_errors` off no dump is read at all: the look at ST22 after an HTTP 500 is off too.

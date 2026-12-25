@@ -10,6 +10,7 @@
 // ADT shape and the real statics run over them -- which is the only way this test can
 // catch a change in that glue.
 
+import { tableWithheld } from '../lib/sensitive.mjs';
 import { contractErrors } from '../lib/completeness.mjs';
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -172,7 +173,8 @@ const PARAM_TEXT_CAP = 120;
 
 test('tool and parameter descriptions stay inside their caps', () => {
   const lists = [
-    [...CUSTOMIZING_TABLES_LIVE.keys()].join(', '),
+    // The list the tool announces: without the withheld tables (lib/sensitive.mjs).
+    [...CUSTOMIZING_TABLES_LIVE.keys()].filter((t) => !tableWithheld(t)).join(', '),
     [...ATC_VARIANTS_LIVE].map(([name, why]) => `${name} (${why})`).join('; '),
   ];
   const params = [];
