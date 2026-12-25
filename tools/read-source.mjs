@@ -15,6 +15,7 @@ import { contractOf, sourceRefusal } from '../lib/type-contract.mjs';
 import { VERSION_PATTERN, readVersion, compareVersions, readerFor, documentVersion } from '../lib/source-versions.mjs';
 import { parseClassComponents, findMethod, sliceLines, methodLabel } from '../lib/class-components.mjs';
 import { objectSegmentOf } from '../lib/object-name.mjs';
+import { fence } from '../lib/sap-content.mjs';
 import { asText, typeNotInContractGap } from './common.mjs';
 import { invalidArguments, notApplicable, failureOf } from '../lib/tool-error.mjs';
 
@@ -606,7 +607,7 @@ export function readSourceTool(cfg, session, journal, { resolveOpts } = {}) {
       const notes = one.enhFooter.trim();
       return {
         content: [
-          { type: 'text', text: one.header + one.source + one.enhFooter },
+          { type: 'text', text: fence(one.header, one.source + one.enhFooter) },
           { type: 'text', text: JSON.stringify(structured) },
         ],
         structuredContent: { ...structured, source: one.source, ...(notes ? { sourceNotes: notes } : {}) },

@@ -537,7 +537,7 @@ test('adt_read_source answers what was asked, read and left out as structured co
   const { source, ...structure } = plain.structuredContent;
   assert.deepEqual(JSON.parse(plain.content[1].text), structure, 'the structure is also given as JSON text, without the source a second time');
   assert.equal(source, 'define view entity ZI_TEST as select from t001 {}');
-  assert.ok(plain.content[0].text.endsWith(source), 'the same source the text block ends with');
+  assert.ok(plain.content[0].text.includes(`\n${source}\n* ===== SAP content `), 'the same source stands between the lines of the text block');
   assert.equal(plain.structuredContent.complete, true);
   assert.deepEqual(plain.structuredContent.enhancements, { asked: false });
   assert.deepEqual(plain.structuredContent.textElements, { asked: false });

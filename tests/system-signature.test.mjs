@@ -1,6 +1,7 @@
 // lib/system-signature.mjs: every answer says which system and client it was read from, what
 // kind of client that is, and the role the installation gives the system.
 
+import { CONTENT_NOTICE } from '../lib/sap-content.mjs';
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -70,7 +71,7 @@ test('a category the read could not give is said, filed, and never a guess', asy
 
 test('the signature names system, client, category and role; the line is for a person', () => {
   const sig = signatureOf(CFG, { read: true, code: 'P', meaning: 'production' });
-  assert.deepEqual(sig, { sid: 'DEV', client: '001', category: { read: true, code: 'P', meaning: 'production' }, role: 'DEV' });
+  assert.deepEqual(sig, { sid: 'DEV', client: '001', category: { read: true, code: 'P', meaning: 'production' }, role: 'DEV', content: CONTENT_NOTICE });
   assert.equal(signatureLine(sig), 'DEV/001 (P production, DEV)');
   const unread = signatureOf({ system: 'DEV', client: '001' }, null);
   assert.deepEqual(unread.category, { read: false, reason: 'not read at start' });
@@ -111,7 +112,7 @@ test('over the wire: an answer carries the signature in front, and still keeps t
   await c.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${port}/mcp`), { requestInit: { headers: { Authorization: `Bearer ${TOKEN}` } } }));
   try {
     const res = await c.callTool({ name: 'adt_search', arguments: { query: 'ZDEMO*' } });
-    assert.deepEqual(res.structuredContent.system, { sid: 'DEV', client: '001', category: { read: true, code: 'T', meaning: 'test' }, role: 'QAS' });
+    assert.deepEqual(res.structuredContent.system, { sid: 'DEV', client: '001', category: { read: true, code: 'T', meaning: 'test' }, role: 'QAS', content: CONTENT_NOTICE });
     assert.equal(Object.keys(res.structuredContent)[0], 'system', 'first, where it is seen');
     assert.equal(res.content[0].text, JSON.stringify(res.structuredContent));
     assert.deepEqual(contractErrors(res.structuredContent), []);

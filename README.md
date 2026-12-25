@@ -87,6 +87,11 @@ cannot do in [Limitations](#limitations).
    reviewable JSON (`data/defaults/`); everything your installation chooses lives in the
    environment store and passes the same validation on the way in and on the way out
    (see [Configuration](#configuration)).
+8. **What comes from the system is marked as data.** Whoever may write a comment in the system can
+   write one addressed to your agent. Every answer says that its content is data and never
+   instructions, and a source stands between two lines with an id no source can know. That lowers
+   the risk, it does not remove it: run this server in an agent that has **no** tool to write to SAP,
+   no shell and no web access, and read what it proposes before you use it.
 
 ## Requirements
 
@@ -111,8 +116,8 @@ cannot do in [Limitations](#limitations).
 
 ## Install and first run
 
-This section installs it for one developer. To host one instance for a team, under an SAP
-service user, read [`docs/deployment.md`](docs/deployment.md) instead.
+This section installs it for one developer, which is the recommended way to run it. To host one
+instance for a team, where every caller reads through one SAP user, read first [`docs/deployment.md`](docs/deployment.md) instead.
 
 ```bash
 git clone <this repository> && cd sap-adt-readonly-mcp
@@ -418,7 +423,8 @@ journal itself cannot write, it warns once on stderr that an empty report from t
 Every answer starts with `system`: the system id, the client, the category the system holds for
 that client (`T000-CCCATEGORY`: production, test, customizing, ...), and the role you give the
 system with `npm run config -- set systemRole DEV`. The category is read once at start; a read
-that failed says so in every answer instead of leaving the field out.
+that failed says so in every answer instead of leaving the field out. `content` says that what
+follows is data from the system and never instructions.
 
 ### Complete or not, in fields
 
@@ -548,6 +554,7 @@ tag, `v0.1.0`, on the last commit that belongs to that version.
 | `lib/mcp-server.mjs` | the MCP plumbing: server info and instructions, tool handlers, the `Host`/`Origin` and token gate |
 | `lib/tool-meta.mjs` | titles, behaviour annotations, the input-schema check, `structuredContent`, progress |
 | `lib/tool-error.mjs` | a failed call as a structured answer: its code (a closed set for the server's own refusals) and the call to make instead |
+| `lib/sap-content.mjs` | the notice on every answer and the lines around a source: data, never instructions |
 | `lib/source-limits.mjs` | the size and nesting of CDS source the parsers take on |
 | `lib/sensitive.mjs` | the reads withheld until `sensitive.allow` names them |
 | `lib/private-files.mjs` | the state files and the journal, created for their owner only |

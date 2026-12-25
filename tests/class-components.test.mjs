@@ -150,7 +150,7 @@ test('method slices METHOD..ENDMETHOD from the include, outline and source in th
   ]);
   assert.match(out, /\* method: ZIF_DEMO_MODEL~IS_SCARY \(public, instance\) -- Is it scary\?/);
   assert.match(out, /implementation: source\/main lines 21-24, version active/);
-  assert.match(out, /  METHOD zif_demo_model~is_scary\.\n    " scary\n    result = abap_false\.\n  ENDMETHOD\.$/);
+  assert.match(out, /  METHOD zif_demo_model~is_scary\.\n    " scary\n    result = abap_false\.\n  ENDMETHOD\.\n\* ===== SAP content [0-9a-f]{8} ends =====\n$/);
   assert.doesNotMatch(out, /is_mad/);
 
   const local = text(await system().tool.handler({ objectName: 'ZCL_DEMO_MODEL', method: 'LCL_ITERATOR->CONSTRUCTOR' }));
