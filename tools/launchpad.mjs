@@ -49,6 +49,7 @@ function previewIncomplete(p, rowsAsked, list) {
   return out;
 }
 import { parseCatalogList, parseGroupList, parsePage, parseFdm, intentsOf, catalogPageId, stripPersons } from '../lib/launchpad.mjs';
+import { failureOf, pathOf } from '../lib/tool-error.mjs';
 
 const DRIFT_CODE = 'SHAPE_DRIFT';
 
@@ -107,7 +108,7 @@ export function launchpadTool(cfg, session, journal) {
         gap({
           code: 'LAUNCHPAD_NOT_READ',
           subject,
-          detail: `HTTP ${e?.status ?? '?'} on ${e?.url ?? route}: ${e?.message}`,
+          detail: `${failureOf(e)} on ${pathOf(e?.url, route)}`,
           impact: 'no statement about this launchpad object -- a failed read is NOT an empty catalog',
           fallback: 'the Launchpad Designer (/UI2/FLPD_CUST) or the Launchpad App Manager (/UI2/FLPCM_CUST)',
         });
@@ -137,7 +138,7 @@ export function launchpadTool(cfg, session, journal) {
         gap({
           code: 'LAUNCHPAD_NOT_READ',
           subject: table,
-          detail: `HTTP ${e?.status ?? '?'}: ${e?.message}`,
+          detail: failureOf(e),
           impact: `no statement about ${table} -- a failed read is NOT an unregistered semantic object`,
           fallback: 'SM30 /UI2/V_SEMOBJC in the SAP GUI',
         });

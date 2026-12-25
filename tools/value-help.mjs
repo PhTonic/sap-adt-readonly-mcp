@@ -55,7 +55,7 @@ import { checkExposure } from '../lib/srvd-check.mjs';
 import { finish } from '../lib/completeness.mjs';
 import { summarizeUsage, precedentCandidates } from '../lib/usage.mjs';
 import { emit, renderOwnVhProposal } from '../lib/emit.mjs';
-import { invalidArguments } from '../lib/tool-error.mjs';
+import { invalidArguments, failureOf } from '../lib/tool-error.mjs';
 
 /**
  * The catalogue, loaded once per server run. Missing, it is fatal (lib/catalog.mjs says why:
@@ -136,7 +136,7 @@ async function servicesOf(ctx, entityHit, cap = DEFAULT_SERVICES) {
   } catch (e) {
     ctx.spent.calls++;
     ctx.spent.failures = ctx.spent.failures ?? [];
-    ctx.spent.failures.push({ call: 'usageReferences', subject: entityHit['adtcore:name'], reason: `${e.message ?? e}` });
+    ctx.spent.failures.push({ call: 'usageReferences', subject: entityHit['adtcore:name'], failure: failureOf(e), reason: `${e.message ?? e}` });
     return { services: [], read: false, note: 'the where-used call failed: exposure NOT checked' };
   }
   const srvd = summarizeUsage(rows, { types: ['SRVD/SRV'], cap, requireProductive: false });
@@ -150,7 +150,7 @@ async function servicesOf(ctx, entityHit, cap = DEFAULT_SERVICES) {
     } catch (e) {
       ctx.spent.calls++;
       ctx.spent.failures = ctx.spent.failures ?? [];
-      ctx.spent.failures.push({ call: 'getObjectSource', subject: r.name, reason: `${e.message ?? e}` });
+      ctx.spent.failures.push({ call: 'getObjectSource', subject: r.name, failure: failureOf(e), reason: `${e.message ?? e}` });
       failed += 1;
     }
   }
@@ -187,7 +187,7 @@ async function livePrecedent(ctx, entity) {
     // answer. They are opposite answers: the first justifies proposing a binding, the
     // second means nobody looked.
     ctx.spent.failures = ctx.spent.failures ?? [];
-    ctx.spent.failures.push({ call: 'usageReferences', subject: entity, reason: `${e.message ?? e}` });
+    ctx.spent.failures.push({ call: 'usageReferences', subject: entity, failure: failureOf(e), reason: `${e.message ?? e}` });
     return { failed: true, reason: `the where-used of ${entity} failed` };
   }
   const summary = summarizeUsage(rows, { cap: 20 });
@@ -641,7 +641,7 @@ export async function analyseValueHelp(api, sources, params = {}) {
       spent.calls++;
       defs = noDefs('the system DDLA could not be read');
       spent.failures = spent.failures ?? [];
-      spent.failures.push({ call: 'annotationDefinitions', subject: 'system DDLA', reason: `${e.message ?? e}` });
+      spent.failures.push({ call: 'annotationDefinitions', subject: 'system DDLA', failure: failureOf(e), reason: `${e.message ?? e}` });
     }
   }
 
@@ -830,7 +830,7 @@ export function valueHelpTool(cfg, api, sources, journal) {
           journal.gap({
             code: 'ADT_ERROR',
             subject: `${f.call} on ${f.subject}`,
-            detail: f.reason,
+            detail: f.failure,
             impact: 'this part of the answer rests on less evidence than the design intends',
             fallback: 'retry, or read the object in the IDE',
           });
@@ -872,7 +872,7 @@ export function valueHelpTool(cfg, api, sources, journal) {
           journal.gap({
             code: 'CONCEPT_NO_CANDIDATE',
             subject: `${result.entity ?? '?'}.${f.field ?? f.name ?? '?'}`,
-            detail: String(f.reason ?? 'no released candidate found'),
+            detail: f.activeSearchAsked ? 'no name matches, and asking the system found nothing released' : 'no name matches',
             impact:
               'either the field genuinely needs an own value help, or the concept ' +
               'extraction is too weak to reach the VDM name',

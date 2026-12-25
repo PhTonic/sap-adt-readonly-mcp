@@ -31,6 +31,7 @@ import {
 } from '../lib/data-preview.mjs';
 import { finish } from '../lib/completeness.mjs';
 import { tableWithheld } from '../lib/sensitive.mjs';
+import { failureOf } from '../lib/tool-error.mjs';
 
 const asText = (value) => ({
   content: [{ type: 'text', text: typeof value === 'string' ? value : JSON.stringify(value) }],
@@ -85,7 +86,7 @@ export function customizingTool(cfg, session, journal) {
           journal?.gap?.({
             code: 'TABLE_NOT_READ',
             subject: built.table,
-            detail: `HTTP ${e?.status ?? '?'}: ${e?.message}`,
+            detail: failureOf(e),
             impact: `no statement can be made about the rows of ${built.table}; this is NOT an empty table`,
             fallback: 'SE16N / SM30 in the SAP GUI, or the data preview in Eclipse ADT',
           });
@@ -102,7 +103,7 @@ export function customizingTool(cfg, session, journal) {
         journal?.gap?.({
           code: 'TABLE_NOT_READ',
           subject: built.table,
-          detail: e.message,
+          detail: failureOf(e),
           impact: `the server ran another statement than the one sent; no statement about the rows of ${built.table} -- the rows it returned answer a different question`,
           fallback: 'SE16N in the SAP GUI, or the data preview in Eclipse ADT',
         });

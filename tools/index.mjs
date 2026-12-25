@@ -9,7 +9,7 @@ import { namedGet, transportFor } from '../lib/adt-get.mjs';
 import { dumpAfter500, explainWithDump } from '../lib/dump-after-500.mjs';
 import { openJournal } from '../lib/journal.mjs';
 import { withSignature } from '../lib/system-signature.mjs';
-import { ToolError } from '../lib/tool-error.mjs';
+import { ToolError, failureOf } from '../lib/tool-error.mjs';
 import { publish, schemaErrors, closeSchema, withStructuredContent } from '../lib/tool-meta.mjs';
 import { searchTool } from './search.mjs';
 import { readSourceTool } from './read-source.mjs';
@@ -102,7 +102,7 @@ function journaled(tool, journal, cfg, session) {
             journal.gap({
               code: 'DUMP_NOT_READ',
               subject: tool.definition.name,
-              detail: `the dump was read but could not be attached to the error: ${assign?.message}`,
+              detail: `the dump was read but could not be attached to the error: ${failureOf(assign)}`,
               impact: 'the caller sees the bare 500; the SERVER_DUMPED line has the detail',
               fallback: 'read logs/gaps for this run',
             });
@@ -119,14 +119,14 @@ function journaled(tool, journal, cfg, session) {
           journal.gap({
             code: 'UNCLASSIFIED_ADT_ERROR',
             subject: `${tool.definition.name} ${args?.objectType ?? 'type not given'}`,
-            detail: `HTTP ${status} on ${args?.objectName ?? args?.table ?? args?.packageName ?? '?'}: ${String(e?.message ?? e).slice(0, 160)}`,
+            detail: `HTTP ${status} on ${args?.objectName ?? args?.table ?? args?.packageName ?? '?'}`,
             impact: 'the tool had no answer and no code says why; the caller saw a bare error -- NOT evidence that the object or the capability is absent',
             fallback: 'read the call in logs/calls; if the type has no answer by design, add it to lib/type-contract.mjs with a refusal that names the call that answers',
           });
         }
-        // The message, not the stack: a stack can carry a path or a payload fragment,
-        // and the journal's whole safety property is that content cannot reach it.
-        close(false, e?.message);
+        // The code, not the message: the message of a failed read is the SAP system's own text, and
+        // the journal's whole safety property is that content cannot reach it.
+        close(false, failureOf(e));
         throw e;
       }
     }),

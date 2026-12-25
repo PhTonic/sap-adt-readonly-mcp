@@ -37,7 +37,7 @@ import {
   filesWorthReading,
   folderWorthWalking,
 } from '../lib/ui5-repository.mjs';
-import { invalidArguments } from '../lib/tool-error.mjs';
+import { invalidArguments, failureOf } from '../lib/tool-error.mjs';
 
 const SRVD_NAME = /^[A-Z0-9_/]{1,30}$/;
 const APP_NAME = /^[A-Z0-9_]{1,30}$/;
@@ -77,7 +77,7 @@ async function readApp(ctx, app) {
   try {
     manifest = JSON.parse((await get('ui5File', { path: `${app}/manifest.json` }, `UI5 ${app}/manifest.json`)).body);
   } catch (e) {
-    report.notRead.push(gap('manifest', 'NOT_READ', said(e), { name: 'manifest.json' }));
+    report.notRead.push(gap('manifest', 'NOT_READ', said(e), { name: 'manifest.json', failure: failureOf(e) }));
     report.read = false;
     return report;
   }
@@ -105,7 +105,7 @@ async function readApp(ctx, app) {
         md = parseServiceMetadata((await get(ds.route, { service: ds.key }, `$metadata ${ds.uri}`)).body);
       } catch (e) {
         row.metadata = { read: false, reason: said(e) };
-        report.notRead.push(gap('service', 'NOT_READ', said(e), { name: ds.name }));
+        report.notRead.push(gap('service', 'NOT_READ', said(e), { name: ds.name, failure: failureOf(e) }));
         continue;
       }
       metaCache.set(key, md);
@@ -135,7 +135,7 @@ async function readApp(ctx, app) {
       entries.push(...items);
       for (const i of items) if (i.kind === 'folder' && folderWorthWalking(i.path)) queue.push(i.path);
     } catch (e) {
-      report.notRead.push(gap('folder', 'NOT_READ', said(e), { name: `${folder}/` }));
+      report.notRead.push(gap('folder', 'NOT_READ', said(e), { name: `${folder}/`, failure: failureOf(e) }));
     }
   }
   let files = filesWorthReading(entries);
@@ -150,7 +150,7 @@ async function readApp(ctx, app) {
       citations.push(...citationsOf(file, (await get('ui5File', { path: file }, `UI5 ${file}`)).body, models));
       report.filesRead++;
     } catch (e) {
-      report.notRead.push(gap('file', 'NOT_READ', said(e), { name: file }));
+      report.notRead.push(gap('file', 'NOT_READ', said(e), { name: file, failure: failureOf(e) }));
     }
   }
   report.citations = citations.length;
@@ -177,7 +177,7 @@ export async function runContractCheck(cfg, api, args = {}, journal = null, tran
     journal?.gap?.({
       code: 'SOURCE_NOT_READ',
       subject: `SRVD/SRV ${service}`,
-      detail: String(e?.message ?? e).slice(0, 200),
+      detail: failureOf(e),
       impact: 'no contract could be stated for this service: NOT "it exposes nothing"',
       fallback: 'adt_search the name with objectType SRVD/SRV, then adt_read_source',
     });
@@ -231,7 +231,7 @@ export async function runContractCheck(cfg, api, args = {}, journal = null, tran
       journal?.gap?.({
         code: 'UI5_APP_NOT_READ',
         subject: `UI5 ${r.app}`,
-        detail: r.notRead.slice(0, 6).map((g) => `${g.name ?? g.kind}: ${g.reason}`).join('; '),
+        detail: r.notRead.slice(0, 6).map((g) => `${g.name ?? g.kind}: ${g.failure ?? g.code}`).join('; '),
         impact: 'the parts named were not checked: NOT "no broken reference"',
         fallback: 'open the app in the IDE (Fiori tools / BAS) and the service in /IWFND/MAINT_SERVICE',
       });

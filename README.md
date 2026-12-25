@@ -387,8 +387,8 @@ npm run report              # [--since YYYY-MM-DD] [--json]  -> Markdown by defa
 npm run logs:prune -- --days 90 [--apply] [--audit]
 ```
 
-The journal carries **no credential, no SAP source and no payload**, and that is enforced by a
-field allowlist rather than promised — see `docs/security.md`. It is a different artefact from
+The journal carries **no credential, no SAP source and no payload** — a failed call is a code there,
+never the text of the system — and that is enforced by a field allowlist rather than promised — see `docs/security.md`. It is a different artefact from
 the audit trail, which stays outside the repository.
 
 ### No silent errors

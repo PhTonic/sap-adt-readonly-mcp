@@ -25,6 +25,7 @@ import {
   DRIFT_CODE,
   SyntaxCheckViolation,
 } from '../lib/syntax-check.mjs';
+import { failureOf } from '../lib/tool-error.mjs';
 
 const asText = (value) => ({ content: [{ type: 'text', text: JSON.stringify(value) }] });
 
@@ -50,7 +51,7 @@ export async function checkStored(cfg, session, journal, { subject, body, versio
     journal?.gap?.({
       code: 'SYNTAX_NOT_CHECKED',
       subject,
-      detail: `${e.name ?? 'Error'}: ${e.message}`.slice(0, 300),
+      detail: failureOf(e),
       impact: 'nothing is said about whether this source compiles: this is NOT a clean check',
       fallback: 'the syntax check of the IDE (Ctrl+F2)',
     });
@@ -77,7 +78,7 @@ export async function checkStored(cfg, session, journal, { subject, body, versio
     journal?.gap?.({
       code: 'SYNTAX_NOT_CHECKED',
       subject,
-      detail: report ? `status ${report.status}: ${report.statusText ?? ''}`.slice(0, 300) : 'no checkReport in the reply',
+      detail: report ? `status ${report.status}` : 'no checkReport in the reply',
       impact: 'nothing is said about whether this source compiles: this is NOT a clean check',
       fallback: 'the syntax check of the IDE (Ctrl+F2)',
     });

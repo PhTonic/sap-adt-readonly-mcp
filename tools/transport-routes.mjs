@@ -16,7 +16,7 @@ import { buildSelect, previewPost, parsePreview, assertRanAsSent, cutCodeOf, MAX
 import { finish } from '../lib/completeness.mjs';
 import { isoOfStamp } from '../lib/timestamps.mjs';
 import { asText } from './common.mjs';
-import { invalidArguments, notApplicable } from '../lib/tool-error.mjs';
+import { invalidArguments, notApplicable, failureOf } from '../lib/tool-error.mjs';
 
 const VERSION = /^\d{4}$/;
 /** TMSCSYS-SYSTYP as measured: R a real system, V a virtual one. Any other value is shown as read. */
@@ -83,7 +83,7 @@ export function transportRoutesTool(cfg, session, journal) {
           journal?.gap?.({
             code: 'TRANSPORT_ROUTES_NOT_READ',
             subject: table,
-            detail: reason,
+            detail: failureOf(e),
             impact: `the ${list} of the transport routes are unknown; this is NOT a landscape without them`,
             fallback: 'STMS in the SAP GUI (Transport Routes, graphic editor)',
           });
