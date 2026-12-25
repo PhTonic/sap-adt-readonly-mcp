@@ -1914,6 +1914,31 @@ whoever may write a CDS view in the system could write it. Two changes:
 One tolerance went: an annotation with no value of its own used to borrow the next `[...]` of the
 source, and now has none. Pinned by `tests/source-limits.test.mjs`.
 
+### Text from the system is data
+
+Source, comments, descriptions and error texts come back as they are, and an agent reads them next
+to the words of its user. Whoever may write in the system can therefore write to the agent. Three
+marks (`lib/sap-content.mjs`), none of which changes the content itself:
+
+- the server's `instructions` say so once, at `initialize`;
+- the signature in front of every answer **and every failure** carries `content`, the same sentence;
+- the plain-text source of `adt_read_source` stands between two lines with an id that is new for
+  each answer, so a source cannot hold the closing line and speak from outside it.
+
+This lowers the risk and does not remove it: no mark makes a model obey. The control that holds is
+what the agent can do. Keep this server apart from tools that write to SAP, from a shell and from
+web access: a followed comment can then change nothing and send nothing. An agent that has SAP's own
+ADT MCP server beside this one can write whatever a comment talks it into, with the developer's
+authorisations. Pinned by `tests/sap-content.test.mjs`.
+
+### Hosted, all callers are one SAP user
+
+A token per caller says who asked; it does not give the caller their own authorisations. Every read
+runs as the one SAP user, so the system's checks and logs cannot tell people apart. That is a
+property of the design and stays one until each caller logs on with their own user, which is not
+built. So the local installation is the recommended one, `docs/deployment.md` opens with it, and a
+start that is not on loopback says it. Whether this repository keeps the hosted mode at all is open.
+
 ## Scope limits that are also safety limits
 
 - The tools read the **object catalogue** — repository objects and DDIC metadata — not
