@@ -2,6 +2,7 @@
 // the measured bodies of 2026-09-12 with demo user names (the shape is the system's, byte for
 // byte; the people are not).
 
+import { installSensitive } from '../lib/sensitive.mjs';
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -379,6 +380,8 @@ test('adt_runtime_errors list gateway: the envelope, flagged as unmeasured', asy
   assert.equal(out.count, 0);
   assert.equal(out.entriesMeasured, false, 'the entries of this feed are not measured, and the answer says so');
 });
+
+installSensitive(['dumpReport']); // the full report is withheld by default: tests/sensitive.test.mjs
 
 test('adt_runtime_errors detail: one dump by id, found in the page, then its resource and (on full) its report; not found is DUMP_NOT_READ, never "gone"', async () => {
   const log = [];

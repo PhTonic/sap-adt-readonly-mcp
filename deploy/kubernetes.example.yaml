@@ -34,6 +34,9 @@ data:
       "tools": {
         "disabled": []
       },
+      "sensitive": {
+        "allow": []
+      },
       "limits": {
         "adtConcurrency": 8,
         "callsPerMinute": 120,

@@ -45,6 +45,7 @@ import { finish } from '../lib/completeness.mjs';
 import { isoOfStamp } from '../lib/timestamps.mjs';
 import { positionOf } from '../lib/object-shape.mjs';
 import { invalidArguments } from '../lib/tool-error.mjs';
+import { assertAllowed } from '../lib/sensitive.mjs';
 
 /** The server's own "since" of a feed: the `from` of its self link, UTC (measured), or null. */
 const windowOf = (self) => {
@@ -310,7 +311,7 @@ export function runtimeErrorsTool(cfg, session, journal) {
             properties: {
               id: { type: 'string', description: 'the entry id (or key) a list answered' },
               max: { type: 'integer', description: `how many entries to search, 1..${MAX_MAX} (default ${DEFAULT_MAX})` },
-              full: { type: 'boolean', description: 'also read the whole formatted ST22 report (text, chosen variables included)' },
+              full: { type: 'boolean', description: 'also the whole ST22 report, chosen variables included; withheld unless the operator allows it' },
             },
             required: ['id'],
           },
@@ -333,6 +334,7 @@ export function runtimeErrorsTool(cfg, session, journal) {
       if (!session?.raw) throw new Error('this session has no raw client: the feeds cannot be read.');
       if (wantsFeeds) return catalogue();
       if (wantsList) return list(args.list);
+      if (args.detail.full === true) assertAllowed('dumpReport');
       const id = String(args.detail.id ?? '').trim();
       if (!id) throw invalidArguments('detail.id is required: the id (or key) a list answered.');
       return list({ feed: 'dumps', max: args.detail.max }, { pickId: id, full: args.detail.full === true });

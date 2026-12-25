@@ -30,21 +30,25 @@ import {
   SelectViolation,
 } from '../lib/data-preview.mjs';
 import { finish } from '../lib/completeness.mjs';
+import { tableWithheld } from '../lib/sensitive.mjs';
 
 const asText = (value) => ({
   content: [{ type: 'text', text: typeof value === 'string' ? value : JSON.stringify(value) }],
 });
 
 export function customizingTool(cfg, session, journal) {
+  // A withheld table is not announced: naming it would only teach a caller to ask for it.
+  const offered = [...CUSTOMIZING_TABLES.keys()].filter((t) => !tableWithheld(t));
   return {
     definition: {
       name: 'adt_customizing',
       description:
         'Rows of ONE customizing table from a closed allow-list (' +
-        [...CUSTOMIZING_TABLES.keys()].join(', ') +
+        offered.join(', ') +
         '), via the data preview. `where` is ANDed; `totalRows` counts without the row cap. ' +
-        'NUMC compares at full width (routine 953 is "0000953" in T683S). An empty TVARVC ' +
-        'answer means "not in this system" only: it is not transported. One call.',
+        'NUMC compares at full width (routine 953 is "0000953" in T683S). ' +
+        (offered.includes('TVARVC') ? 'An empty TVARVC answer means "not in this system" only: it is not transported. ' : '') +
+        'One call.',
       inputSchema: {
         type: 'object',
         properties: {

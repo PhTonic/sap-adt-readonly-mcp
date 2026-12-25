@@ -1864,6 +1864,26 @@ another owner (a mounted volume) or a shared folder such as `/tmp` cannot or mus
 that is said on stderr and the server still starts. On Windows the access list of the profile
 folder decides, as before. Pinned by `tests/private-files.test.mjs`.
 
+### Withheld by default: the dump variables and TVARVC
+
+An answer leaves the machine: it goes to a language model. Two reads carry free content nobody
+reviewed, and neither is needed to read code: the whole ST22 report (`full: true`) prints the
+variables of the program that dumped, and `TVARVC` holds whatever custom code keeps in a variant
+variable, credentials included. Both are refused before anything is asked (`WITHHELD`, or the
+refusal of the data preview) until the installation names them in `sensitive.allow`, and a
+withheld table is not in the tool's description either.
+
+Masking was considered and not built. Secrets have no shape: a pattern would find some and be
+trusted for all, and a source with holes in it is a wrong source. What each tool may carry is
+listed in `docs/tools.md`, *What an answer may carry*.
+
+### `tools.disabled` reaches the dump read after a 500
+
+With `adt_runtime_errors` disabled, a failed call of any other tool still read one entry of the
+dump feed to explain itself. "Off" now means that no dump is read: the 500 is reported bare. The
+data preview stays in use by other tools when `adt_customizing` is off, with fixed tables, because
+their answers depend on it; `docs/tools.md` lists them. Pinned by `tests/sensitive.test.mjs`.
+
 ## Scope limits that are also safety limits
 
 - The tools read the **object catalogue** — repository objects and DDIC metadata — not
