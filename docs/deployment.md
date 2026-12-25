@@ -1,5 +1,12 @@
 # Hosting the server for a team
 
+> **The local installation is the recommended one: one developer, their own SAP user, loopback.**
+> Hosted, every caller reads through **one** SAP user. A person sees what that user may see and not
+> what they may see themselves, and the SAP system's own logs name only that user; who asked is in
+> this server's `audit.log` alone. Each caller logging on with their own user is not built. If you
+> host it all the same, give the user display authorisations for what *every* caller may read, and
+> nothing else.
+
 The README installs the server for one developer: a terminal, a typed password, a loopback port.
 This file is the other case: one instance, under an SAP service user, that a team reaches over
 the network. Each decision behind it is dated in [`security.md`](security.md); this file says
