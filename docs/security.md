@@ -1854,6 +1854,16 @@ cap `budget.reads` never was: past it nothing is sent until the server is restar
 (`READ_LIMIT`). It is off by default, because a package scan reads hundreds of objects and only
 the installation knows how many are too many.
 
+### Every file of the state directory is its owner's
+
+Only the token was created `0600`. The store, the audit trail and the journal took the process
+umask, so on a shared Linux machine any user could read the host, the SAP user, the objects read
+and the hashes of the callers' tokens. `lib/private-files.mjs` now creates files `0600` in `0700`
+folders, and closes what an earlier version left open when the server next uses it. A path of
+another owner (a mounted volume) or a shared folder such as `/tmp` cannot or must not be changed:
+that is said on stderr and the server still starts. On Windows the access list of the profile
+folder decides, as before. Pinned by `tests/private-files.test.mjs`.
+
 ## Scope limits that are also safety limits
 
 - The tools read the **object catalogue** — repository objects and DDIC metadata — not
