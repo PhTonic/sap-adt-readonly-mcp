@@ -15,6 +15,7 @@ import { readServiceBinding } from '../lib/service-binding.mjs';
 import { parseApiRelease, API_RELEASE_OBJECT } from '../lib/api-release.mjs';
 import { objectOf, propertiesOf, outlineOf } from '../lib/object-shape.mjs';
 import { asText, typeNotInContractGap } from './common.mjs';
+import { failureOf } from '../lib/tool-error.mjs';
 
 export function objectInfoTool(cfg, session, journal, { resolveOpts } = {}) {
   const api = session.api;
@@ -194,7 +195,7 @@ export function objectInfoTool(cfg, session, journal, { resolveOpts } = {}) {
             journal?.gap?.({
               code: 'DOMAIN_NOT_READ',
               subject: name,
-              detail: r.reason ?? 'the data element did not resolve',
+              detail: r.failure ?? 'the element resolved, its domain did not',
               impact: 'no statement about the type, value table or fixed values of this element -- NOT "no fixed values"',
               fallback: 'SE11 on the data element, then on its domain (Value Range tab)',
             });
@@ -208,7 +209,7 @@ export function objectInfoTool(cfg, session, journal, { resolveOpts } = {}) {
             journal?.gap?.({
               code: 'DOMAIN_NOT_READ',
               subject: name,
-              detail: r.reason,
+              detail: r.failure ?? 'the domain did not resolve',
               impact: 'no statement about the type, value table or fixed values of this domain -- NOT "no fixed values"',
               fallback: 'SE11 on the domain (Value Range tab)',
             });
@@ -379,7 +380,7 @@ export function objectInfoTool(cfg, session, journal, { resolveOpts } = {}) {
             journal?.gap?.({
               code: 'API_RELEASE_NOT_READ',
               subject: `${hit['adtcore:type']} ${hit['adtcore:name']}`,
-              detail: `HTTP ${e?.status ?? '?'}: ${e?.message ?? e}`.slice(0, 300),
+              detail: failureOf(e),
               impact: 'whether this object is released for use is unknown: this is NOT "not released"',
               fallback: 'the API State tab of the object in the IDE',
             });

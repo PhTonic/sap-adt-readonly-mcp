@@ -1884,6 +1884,21 @@ dump feed to explain itself. "Off" now means that no dump is read: the 500 is re
 data preview stays in use by other tools when `adt_customizing` is off, with fixed tables, because
 their answers depend on it; `docs/tools.md` lists them. Pinned by `tests/sensitive.test.mjs`.
 
+### The journal keeps codes, never what the system said
+
+`lib/journal.mjs` promised that no payload could reach it, and one way was open: the `outcome` of a
+failed call and the `detail` of most gaps held the message of the error, which is the SAP system's
+own text, and a refusal of this server quotes the argument it refused. In a test an e-mail address
+from a simulated HTTP 500 ended up in `logs/`, inside the repository folder. Both now hold a code
+(`failureOf`: `HTTP_403`, `NOT_FOUND`, `XML`), and an address in them loses its query, where a
+filter value is typically a user id. `shape` refuses an `outcome` that is a sentence. The caller
+still reads the whole message.
+
+`tests/journal-content.test.mjs` drives every tool against failing systems with bait in every text.
+It also found that a worklist reply of another shape was written to the audit trail as if it were
+an id; that is refused now. Lines written by an earlier version stay as they are: remove them with
+`npm run logs:prune`.
+
 ## Scope limits that are also safety limits
 
 - The tools read the **object catalogue** — repository objects and DDIC metadata — not

@@ -18,6 +18,7 @@ import { buildNetworkRequest, networkPost, parseNetwork, ObjectRelationsViolatio
 import { parsePackageDocument } from '../lib/package-document.mjs';
 import { finish } from '../lib/completeness.mjs';
 import { packageSegmentOf } from '../lib/package-name.mjs';
+import { failureOf, pathOf } from '../lib/tool-error.mjs';
 
 const TOOL = 'adt_used_objects';
 export const MAX_RELEASE_READS = 25;
@@ -50,7 +51,7 @@ export function usedObjectsTool(cfg, session, journal) {
       journal?.gap?.({
         code: 'ADT_ERROR',
         subject: `DEVC/K ${name}`,
-        detail: `HTTP ${e?.status ?? '?'} on ${e?.url ?? 'packageDocument'}`,
+        detail: `HTTP ${e?.status ?? '?'} on ${pathOf(e?.url, 'packageDocument')}`,
         impact: 'what this package declares about its boundary is unknown -- NOT "declares nothing"',
         fallback: 'the package in the IDE or in SE21',
       });
@@ -180,7 +181,7 @@ export function usedObjectsTool(cfg, session, journal) {
         journal?.gap?.({
           code: 'USED_OBJECTS_NOT_READ',
           subject,
-          detail: `${e.name ?? 'Error'}: ${e.message}`.slice(0, 300),
+          detail: failureOf(e),
           impact: 'what this class uses is unknown -- NOT "uses nothing"',
           fallback: 'the Relation Explorer of the IDE (Used Objects), or adt_read_source',
         });
@@ -259,7 +260,7 @@ export function usedObjectsTool(cfg, session, journal) {
             journal?.gap?.({
               code: 'API_RELEASE_NOT_READ',
               subject: `${u.type} ${u.name}`,
-              detail: `HTTP ${e?.status ?? '?'}: ${e?.message ?? e}`.slice(0, 300),
+              detail: failureOf(e),
               impact: 'whether this object is released for use is unknown: this is NOT "not released"',
               fallback: 'the API State tab of the object in the IDE, or adt_object_info',
             });

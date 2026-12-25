@@ -6,7 +6,7 @@ import { finish, page } from '../lib/completeness.mjs';
 import { record } from '../lib/audit.mjs';
 import { virtualFoldersPost, parseVirtualFolders } from '../lib/virtual-folders.mjs';
 import { asText } from './common.mjs';
-import { invalidArguments } from '../lib/tool-error.mjs';
+import { invalidArguments, failureOf } from '../lib/tool-error.mjs';
 
 /** Objects listed per package in one answer of adt_package_tree. */
 const TREE_OBJECTS_CEILING = 5000;
@@ -99,7 +99,7 @@ export function packageTreeTool(cfg, session, journal, _shared = {}) {
               journal?.gap?.({
                 code: 'PACKAGE_FOLDERS_NOT_READ',
                 subject: pkg,
-                detail: `HTTP ${e?.status ?? '?'}: ${e?.message}`,
+                detail: failureOf(e),
                 impact: 'the descriptions were read through the search instead (one call per sub-package); objectsBelow is not given',
                 fallback: 'the project explorer of Eclipse ADT',
               });

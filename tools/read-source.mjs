@@ -16,7 +16,7 @@ import { VERSION_PATTERN, readVersion, compareVersions, readerFor, documentVersi
 import { parseClassComponents, findMethod, sliceLines, methodLabel } from '../lib/class-components.mjs';
 import { objectSegmentOf } from '../lib/object-name.mjs';
 import { asText, typeNotInContractGap } from './common.mjs';
-import { invalidArguments, notApplicable } from '../lib/tool-error.mjs';
+import { invalidArguments, notApplicable, failureOf } from '../lib/tool-error.mjs';
 
 /** What a "not found" in a batch does and does not say -- the caveat of an empty adt_search. */
 const NOT_FOUND_NOTE =
@@ -163,7 +163,7 @@ export function readSourceTool(cfg, session, journal, { resolveOpts } = {}) {
         journal?.gap?.({
           code: 'TEXT_ELEMENTS_NOT_READ',
           subject: `${hit['adtcore:type']} ${name}`,
-          detail: `${category}: ${e.name ?? 'Error'}: ${e.message}`.slice(0, 300),
+          detail: `${category}: ${failureOf(e)}`,
           impact: `the ${category} of this object are unknown; this is NOT evidence that it has none`,
           fallback: 'the text elements in the IDE (or SE38 / SE24)',
         });
@@ -251,7 +251,7 @@ export function readSourceTool(cfg, session, journal, { resolveOpts } = {}) {
       journal?.gap?.({
         code: 'VERSION_NOT_READ',
         subject: `${hit['adtcore:type']} ${name}`,
-        detail: `${e.name ?? 'Error'}: ${e.message}`.slice(0, 300),
+        detail: failureOf(e),
         impact: 'nothing is said about that version; this is NOT evidence that it does not differ',
         fallback: 'adt_transport({ object }) lists the versions; the IDE compares them (Compare With > History)',
       });
@@ -418,7 +418,7 @@ export function readSourceTool(cfg, session, journal, { resolveOpts } = {}) {
         journal?.gap?.({
           code: 'ENHANCEMENTS_NOT_READ',
           subject: hit['adtcore:name'],
-          detail: `${e.name ?? 'Error'}: ${e.message}`,
+          detail: failureOf(e),
           impact:
             'no statement can be made about customer code implanted in this object; ' +
             'a Z-namespace sweep would not see it either',
@@ -565,7 +565,7 @@ export function readSourceTool(cfg, session, journal, { resolveOpts } = {}) {
             journal?.gap?.({
               code: 'BATCH_ITEM_NOT_READ',
               subject: name,
-              detail: `${e.name ?? 'Error'}: ${e.message}`,
+              detail: failureOf(e),
               impact: 'this name of the batch was not read; the others were, and this is not evidence of absence',
               fallback: `adt_read_source({ objectName: '${name}' }) alone, or the IDE`,
             });

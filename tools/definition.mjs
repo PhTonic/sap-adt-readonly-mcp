@@ -11,6 +11,7 @@ import { resolveObject } from '../lib/resolve.mjs';
 import { buildNavigationRequest, navigationPost, parseNavigationTarget, NavigationViolation } from '../lib/navigation.mjs';
 import { finish } from '../lib/completeness.mjs';
 import { objectOfUri } from '../lib/object-shape.mjs';
+import { failureOf } from '../lib/tool-error.mjs';
 
 /** A target with the object it lands in named, so a caller need not parse the URI. */
 const named = (t, own) => ({ ...(objectOfUri(t.objectUri ?? t.uri) ?? {}), ...t, sameObject: t.objectUri === own });
@@ -58,7 +59,7 @@ export function definitionTool(cfg, session, journal) {
         journal?.gap?.({
           code: 'SOURCE_NOT_READ',
           subject,
-          detail: `${e.name ?? 'Error'}: ${e.message}`.slice(0, 300),
+          detail: failureOf(e),
           impact: 'the position could not be sent: where this symbol is defined is unknown -- NOT "defined nowhere"',
           fallback: 'adt_read_source on the class, or F3 in the IDE',
         });
@@ -76,7 +77,7 @@ export function definitionTool(cfg, session, journal) {
         journal?.gap?.({
           code: 'DEFINITION_NOT_READ',
           subject: `${subject} ${built.line},${built.column}`,
-          detail: `${e.name ?? 'Error'}: ${e.message}`.slice(0, 300),
+          detail: failureOf(e),
           impact: 'where this symbol is defined is unknown -- NOT "defined nowhere"',
           fallback: 'F3 on the position in the IDE, or adt_where_used / adt_read_source by name',
         });

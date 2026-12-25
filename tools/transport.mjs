@@ -51,7 +51,7 @@ import {
 } from '../lib/object-keys.mjs';
 import { finish, page } from '../lib/completeness.mjs';
 import { isoOfStamp } from '../lib/timestamps.mjs';
-import { invalidArguments } from '../lib/tool-error.mjs';
+import { invalidArguments, pathOf } from '../lib/tool-error.mjs';
 
 /** From the measured envelope: 6 requests / 672 objects / 270 138 bytes in one dump. */
 const MAX_REQUESTS = 50;
@@ -87,7 +87,7 @@ export function transportTool(cfg, session, journal) {
         journal.gap({
           code: 'ADT_ERROR',
           subject: `${subjectOf} open requests`,
-          detail: `HTTP ${e?.status ?? '?'} on ${e?.url ?? 'objectTransports'}`,
+          detail: `HTTP ${e?.status ?? '?'} on ${pathOf(e?.url, 'objectTransports')}`,
           impact: 'which open requests hold this object is unknown -- NOT "in none"',
           fallback: 'the object in SE03 ("Search for objects in requests/tasks") or in the IDE',
         });
@@ -134,7 +134,7 @@ export function transportTool(cfg, session, journal) {
           journal.gap({
             code: 'ADT_ERROR',
             subject: `transport ${r.number}`,
-            detail: `HTTP ${e?.status ?? '?'} on ${e?.url ?? 'transportDetail'}`,
+            detail: `HTTP ${e?.status ?? '?'} on ${pathOf(e?.url, 'transportDetail')}`,
             impact: 'its tasks are unknown: a task in the history may belong to this request',
             fallback: 'open the request in SE09/SE10',
           });
@@ -165,7 +165,7 @@ export function transportTool(cfg, session, journal) {
           journal.gap({
             code: 'ADT_ERROR',
             subject: `transport saved search (${subject})`,
-            detail: `HTTP ${e?.status ?? '?'} on ${e?.url ?? route}`,
+            detail: `HTTP ${e?.status ?? '?'} on ${pathOf(e?.url, route)}`,
             impact: 'the saved search could not be read -- this is NOT "no requests"',
             fallback: 'the Transport Organizer view of the IDE, or SE09/SE10',
           });
@@ -327,7 +327,7 @@ export function transportTool(cfg, session, journal) {
           journal.gap({
             code: 'ADT_ERROR',
             subject: `${subjectOf} versions (${where})`,
-            detail: `HTTP ${e?.status ?? '?'} on ${e?.url ?? href}`,
+            detail: `HTTP ${e?.status ?? '?'} on ${pathOf(e?.url, href)}`,
             impact:
               `the ${where} history of this object is unknown -- the transports named by ` +
               'the other feeds are still an UNDERCOUNT',
@@ -401,7 +401,7 @@ export function transportTool(cfg, session, journal) {
           journal.gap({
             code: 'ADT_ERROR',
             subject: `transport ${number} ${part} log`,
-            detail: `HTTP ${e?.status ?? '?'} on ${e?.url ?? route}`,
+            detail: `HTTP ${e?.status ?? '?'} on ${pathOf(e?.url, route)}`,
             impact: `the ${part} log of this request is unknown -- NOT an empty log`,
             fallback: 'the request in SE09/SE10 (Goto -> Logs), or the Transport Organizer in the IDE',
           });
@@ -599,7 +599,7 @@ export function transportTool(cfg, session, journal) {
           journal.gap({
             code: 'ADT_ERROR',
             subject: `transport ${subject}`,
-            detail: `HTTP ${e?.status ?? '?'} on ${e?.url ?? route}`,
+            detail: `HTTP ${e?.status ?? '?'} on ${pathOf(e?.url, route)}`,
             impact:
               'which objects moved in this transport is unknown -- this is NOT evidence ' +
               'that the request is empty',

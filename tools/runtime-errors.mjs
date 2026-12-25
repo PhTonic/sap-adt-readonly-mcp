@@ -44,7 +44,7 @@ import {
 import { finish } from '../lib/completeness.mjs';
 import { isoOfStamp } from '../lib/timestamps.mjs';
 import { positionOf } from '../lib/object-shape.mjs';
-import { invalidArguments } from '../lib/tool-error.mjs';
+import { invalidArguments, failureOf, pathOf } from '../lib/tool-error.mjs';
 import { assertAllowed } from '../lib/sensitive.mjs';
 
 /** The server's own "since" of a feed: the `from` of its self link, UTC (measured), or null. */
@@ -108,7 +108,7 @@ export function runtimeErrorsTool(cfg, session, journal) {
         gap({
           code: 'FEED_NOT_READ',
           subject,
-          detail: `HTTP ${e?.status ?? '?'} on ${e?.url ?? route}: ${e?.message}`,
+          detail: `${failureOf(e)} on ${pathOf(e?.url, route)}`,
           impact: 'nothing was read from this feed -- this is NOT an empty log and NOT zero dumps',
           fallback,
         });
@@ -166,7 +166,7 @@ export function runtimeErrorsTool(cfg, session, journal) {
       gap({
         code: 'DUMP_NOT_READ',
         subject: key,
-        detail: `HTTP ${e?.status ?? '?'} on the dump resource: ${e?.message}`,
+        detail: `${failureOf(e)} on the dump resource`,
         impact: 'the entry stands (summary parsed); the chapter index and links were not read',
         fallback: 'ST22 by date, time and user',
       });
@@ -182,7 +182,7 @@ export function runtimeErrorsTool(cfg, session, journal) {
         gap({
           code: 'DUMP_NOT_READ',
           subject: key,
-          detail: `HTTP ${e?.status ?? '?'} on the formatted report: ${e?.message}`,
+          detail: `${failureOf(e)} on the formatted report`,
           impact: 'the full report (with the chosen variables) was not read; the summary stands',
           fallback: 'ST22 by date, time and user',
         });

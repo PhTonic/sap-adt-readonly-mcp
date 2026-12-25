@@ -29,6 +29,7 @@ import { record } from '../lib/audit.mjs';
 import { namedGet, transportFor } from '../lib/adt-get.mjs';
 import { parseAnnotationChain, hiddenWithUiRole } from '../lib/annotation-chain.mjs';
 import { finish } from '../lib/completeness.mjs';
+import { pathOf } from '../lib/tool-error.mjs';
 
 const MAX_PAYLOAD = 20000;
 
@@ -83,7 +84,7 @@ export function annotationChainTool(cfg, session, journal) {
           journal.gap({
             code: 'ADT_ERROR',
             subject: `annotation chain of ${args.entity}`,
-            detail: `HTTP ${e?.status ?? '?'} on ${e?.url ?? 'the annotation chain route'}`,
+            detail: `HTTP ${e?.status ?? '?'} on ${pathOf(e?.url, 'the annotation chain route')}`,
             impact:
               'the annotation chain of this element is unknown -- this is NOT evidence ' +
               'that no annotation conflicts',

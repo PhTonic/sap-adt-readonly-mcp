@@ -1458,7 +1458,7 @@ test('loadSystemVariant that cannot read starts with DEFAULT and the store only,
     assert.equal(r.defaultVariant, 'DEFAULT');
     assert.deepEqual([...ATC_VARIANTS_LIVE.keys()], ['DEFAULT']);
     let gap = journalLines.find((l) => l.code === 'ATC_SYSTEM_VARIANT_NOT_READ');
-    assert.match(gap.detail, /HTTP 500/);
+    assert.equal(gap.detail, 'HTTP_500');
     assert.match(gap.impact, /DEFAULT and the store's variants only/);
 
     journalLines.length = 0;
@@ -1466,7 +1466,8 @@ test('loadSystemVariant that cannot read starts with DEFAULT and the store only,
     r = await loadSystemVariant(cfg, odd, journal);
     assert.equal(r.read, false);
     gap = journalLines.find((l) => l.code === 'ATC_SYSTEM_VARIANT_NOT_READ');
-    assert.match(gap.detail, /not a check variant name/);
+    assert.equal(gap.detail, 'ATC_VIOLATION', 'the journal has the code');
+    assert.match(r.detail, /not a check variant name/, 'the console has the sentence');
 
     journalLines.length = 0;
     r = await loadSystemVariant(cfg, {}, journal);
@@ -1640,7 +1641,7 @@ test('calls in flight together each keep their own codes and their own read coun
   assert.equal(lineOf('ZB*').adtCalls, 1, 'one read each, not the reads of both');
 });
 
-test('a failing tool is journalled as a failure, with the message and not the stack', async () => {
+test('a failing tool is journalled as a failure, with the code and never the message', async () => {
   const api = fakeApi({
     searchObject: () => {
       throw new Error('ADT said no');
@@ -1649,7 +1650,8 @@ test('a failing tool is journalled as a failure, with the message and not the st
   await assert.rejects(() => byName(toolsWith(api), 'adt_search').handler({ query: 'X' }));
   const calls = journalLines.filter((l) => l.stream === 'calls');
   assert.equal(calls[0].ok, false);
-  assert.equal(calls[0].outcome, 'ADT said no');
+  assert.equal(calls[0].outcome, 'FAILED');
+  assert.ok(!JSON.stringify(journalLines).includes('ADT said no'));
   assert.equal(calls[0].stack, undefined);
 });
 

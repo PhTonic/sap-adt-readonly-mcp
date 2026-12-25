@@ -140,7 +140,7 @@ test('through the tool wrapper: a tool that throws a 500 rethrows it with the du
   assert.equal(sent[0].url, '/sap/bc/adt/runtime/dumps?%24query=and+%28+equals+%28+user+%2C+DEMOUSER+%29+%29&%24top=1');
   const call = journalLines.find((l) => l.stream === 'calls' && l.tool === 'adt_search');
   assert.equal(call.ok, false);
-  assert.match(call.outcome, /probably a dump on the SAP system/);
+  assert.equal(call.outcome, 'HTTP_500');
   assert.equal(journalLines.find((l) => l.code === 'SERVER_DUMPED').subject, 'adt_search');
 
   // A 404 through the same wrapper reads no feed.

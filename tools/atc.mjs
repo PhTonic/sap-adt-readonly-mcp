@@ -37,9 +37,11 @@ import {
   parseWorklist,
   parseCustomizing,
   installSystemVariant,
+  WORKLIST_ID,
   parseCheckVariant,
   SCI_VARIANT_NOTE,
 } from '../lib/atc.mjs';
+import { failureOf } from '../lib/tool-error.mjs';
 
 /**
  * Read the system check variant once, at start, BEFORE the tools are built: the variant joins
@@ -48,11 +50,12 @@ import {
  * files ATC_SYSTEM_VARIANT_NOT_READ; it never guesses a name.
  */
 export async function loadSystemVariant(cfg, session, journal) {
-  const fail = (detail) => {
+  // `detail` is for the answer and the console; the journal takes the code of the failure.
+  const fail = (detail, e) => {
     journal?.gap?.({
       code: 'ATC_SYSTEM_VARIANT_NOT_READ',
       subject: 'atc/customizing',
-      detail,
+      detail: e ? failureOf(e) : detail,
       impact: 'adt_atc_run offers DEFAULT and the store\'s variants only; the system check variant is not among them for this run',
       fallback: 'restart the server; or name the variant with `npm run config -- atc add`',
     });
@@ -63,14 +66,14 @@ export async function loadSystemVariant(cfg, session, journal) {
   try {
     out = await namedGet(transportFor(session.raw), 'atcCustomizing', {});
   } catch (e) {
-    return fail(`HTTP ${e?.status ?? '?'}: ${e?.message}`);
+    return fail(`HTTP ${e?.status ?? '?'}: ${e?.message}`, e);
   } finally {
     record(cfg, 'adt_atc_run', 'atc/customizing#systemCheckVariant', out?.bytes ?? 0);
   }
   try {
     return { read: true, ...installSystemVariant(parseCustomizing(out.body).systemCheckVariant) };
   } catch (e) {
-    return fail(`${e.name}: ${e.message}`);
+    return fail(`${e.name}: ${e.message}`, e);
   }
 }
 
@@ -190,7 +193,7 @@ export async function describeVariant(cfg, session, journal, v, tool = 'adt_atc_
     journal?.gap?.({
       code: 'ATC_VARIANT_NOT_READ',
       subject: `check variant ${v}`,
-      detail: `HTTP ${e?.status ?? '?'}: ${e?.message}`,
+      detail: `${failureOf(e)}`,
       impact: 'the run and its findings stand; which checks the variant contains could not be read',
       fallback: 'open the variant in Eclipse ADT (search type:chkv) or in transaction SCI',
     });
@@ -231,11 +234,14 @@ export async function runVariant(cfg, session, journal, v, { subject, body, incl
   try {
     created = await atcPost(session.raw, 'worklist', { variant: v });
     worklistId = created.body.trim();
+    // Checked here and not only in atcPost: from this line on the id names the audit and journal
+    // lines, and a reply of another shape is the system's text.
+    if (!WORKLIST_ID.test(worklistId)) throw new AtcViolation(`the system answered no worklist id for ${v}: ${created.bytes} bytes of another shape.`);
   } catch (e) {
     journal?.gap?.({
       code: 'ATC_NOT_RUN',
       subject,
-      detail: `worklist for ${v}: HTTP ${e?.status ?? '?'}: ${e?.message}`,
+      detail: `worklist for ${v}: ${failureOf(e)}`,
       impact: 'no ATC verdict exists for this object from this call -- NOT a clean object',
       fallback: 'run the ATC in Eclipse ADT (Ctrl+Shift+F2) or SE80',
     });
@@ -252,7 +258,7 @@ export async function runVariant(cfg, session, journal, v, { subject, body, incl
     journal?.gap?.({
       code: 'ATC_NOT_RUN',
       subject,
-      detail: `run on worklist ${worklistId}: HTTP ${e?.status ?? '?'}: ${e?.message}`,
+      detail: `run on worklist ${worklistId}: ${failureOf(e)}`,
       impact: 'no ATC verdict exists for this object from this call -- NOT a clean object',
       fallback: 'run the ATC in Eclipse ADT (Ctrl+Shift+F2) or SE80',
     });
@@ -273,7 +279,7 @@ export async function runVariant(cfg, session, journal, v, { subject, body, incl
     journal?.gap?.({
       code: 'ATC_RESULT_NOT_READ',
       subject,
-      detail: `worklist ${worklistId}: HTTP ${e?.status ?? '?'}: ${e?.message}`,
+      detail: `worklist ${worklistId}: ${failureOf(e)}`,
       impact: `the run happened (${runReply.infos.map((i) => `${i.type} ${i.description}`).join('; ') || 'no stats'}) but its findings were not read -- NOT zero findings`,
       fallback: 'open the ATC Result Browser in Eclipse ADT with the worklist id',
     });
