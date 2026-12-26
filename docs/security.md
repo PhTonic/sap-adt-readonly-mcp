@@ -1937,7 +1937,8 @@ A token per caller says who asked; it does not give the caller their own authori
 runs as the one SAP user, so the system's checks and logs cannot tell people apart. That is a
 property of the design and stays one until each caller logs on with their own user, which is not
 built. So the local installation is the recommended one, `docs/deployment.md` opens with it, and a
-start that is not on loopback says it. Whether this repository keeps the hosted mode at all is open.
+start that is not on loopback says it. Decided 2026-12-26: this fork is run locally. The hosted
+mode stays in the code and is not the way to run it.
 
 ## Scope limits that are also safety limits
 
